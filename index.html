@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G.O.A.'L. — Copy Review</title>
+<style>
+  :root{
+    --navy:#1c2b45;
+    --navy-2:#2a3d5c;
+    --coral:#e2643f;
+    --coral-dark:#c74f2d;
+    --cream:#faf8f4;
+    --ink:#1c2b45;
+    --muted:#6b7280;
+    --line:#e6e2d8;
+
+    --c-ellwyn:#e0a339;
+    --c-ellwyn-bg:#fdf1d9;
+    --c-mimi:#3f9e83;
+    --c-mimi-bg:#dcf3ea;
+    --c-sg:#7c6fc9;
+    --c-sg-bg:#e9e5fb;
+    --c-chair:#d95a86;
+    --c-chair-bg:#fbe1ea;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Inter","Helvetica Neue",Arial,sans-serif;
+    background:#eef0f2;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---- Review toolbar ---- */
+  #toolbar{
+    position:sticky; top:0; z-index:100;
+    background:var(--navy);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    gap:24px;
+    padding:12px 24px;
+    flex-wrap:wrap;
+    font-size:14px;
+  }
+  #toolbar .brand{
+    font-weight:700;
+    letter-spacing:0.2px;
+    margin-right:8px;
+    white-space:nowrap;
+  }
+  #toolbar .pages{ display:flex; gap:6px; }
+  #toolbar .pages button{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.25);
+    color:#fff;
+    padding:6px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+  }
+  #toolbar .pages button.active{
+    background:var(--coral);
+    border-color:var(--coral);
+    font-weight:600;
+  }
+  #toolbar .editor-select{ margin-left:auto; display:flex; align-items:center; gap:10px; }
+  #toolbar .editor-select label{ color:rgba(255,255,255,0.7); }
+  #toolbar select{
+    padding:6px 10px;
+    border-radius:6px;
+    border:1px solid rgba(255,255,255,0.25);
+    background:#26385a;
+    color:#fff;
+    font-size:13px;
+  }
+  #toolbar .swatch{
+    width:12px; height:12px; border-radius:50%;
+    display:inline-block; margin-right:6px; vertical-align:-1px;
+  }
+  #toolbar .status{ font-size:12px; color:rgba(255,255,255,0.55); }
+  #toolbar .view-toggle-btn{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.3);
+    color:#fff;
+    padding:6px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  #toolbar .view-toggle-btn.active{
+    background:#fff;
+    color:var(--navy);
+    border-color:#fff;
+    font-weight:600;
+  }
+  body.viewing-original [contenteditable="true"]{
+    cursor:default;
+  }
+  body.viewing-original [contenteditable="true"]:hover{
+    background:transparent;
+    box-shadow:none;
+  }
+  #originalBanner{
+    display:none;
+    background:#fff4e6;
+    border-bottom:1px solid #f0c98a;
+    color:#7a4b06;
+    font-size:13px;
+    text-align:center;
+    padding:8px 24px;
+  }
+  body.viewing-original .edited{
+    box-shadow:none;
+    background:transparent;
+  }
+  body.viewing-original #originalBanner{ display:block; }
+  #legend{
+    display:flex; gap:14px; padding:8px 24px;
+    background:#f4f2ec; border-bottom:1px solid var(--line);
+    font-size:12px; color:var(--muted); flex-wrap:wrap;
+  }
+  #legend span{ display:flex; align-items:center; gap:6px; }
+  #legend .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  /* ---- Editable text styling ---- */
+  [contenteditable="true"]{
+    outline:none;
+    border-radius:4px;
+    padding:1px 3px;
+    transition:background 0.15s ease;
+  }
+  [contenteditable="true"]:hover{
+    background:rgba(28,43,69,0.05);
+    box-shadow:0 0 0 1px rgba(28,43,69,0.12);
+  }
+  [contenteditable="true"]:focus{
+    background:#fff;
+    box-shadow:0 0 0 2px var(--coral);
+  }
+  .edited{
+    box-shadow: inset 0 -2px 0 0 var(--edit-color, var(--coral));
+    background: var(--edit-bg, transparent);
+    position:relative;
+  }
+
+  /* ---- Mocked site chrome ---- */
+  .page{ display:none; }
+  .page.active{ display:block; }
+
+  .site-header{
+    background:#fff;
+    border-bottom:1px solid var(--line);
+    padding:14px 40px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .site-header .logo{
+    font-weight:800;
+    font-size:20px;
+    color:var(--navy);
+    letter-spacing:0.5px;
+  }
+  .site-header .logo span{ color:var(--coral); }
+  .site-nav{ display:flex; gap:26px; font-size:14px; color:var(--navy); }
+  .site-nav a{ color:var(--navy); text-decoration:none; opacity:0.8; }
+  .donate-btn{
+    background:var(--coral); color:#fff; padding:9px 18px;
+    border-radius:5px; font-size:13px; font-weight:600;
+  }
+
+  .hero{
+    background:linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+    color:#fff;
+    padding:90px 40px 70px;
+    text-align:center;
+  }
+  .hero h1{
+    font-size:44px;
+    line-height:1.15;
+    font-weight:800;
+    max-width:720px;
+    margin:0 auto 18px;
+  }
+  .hero .sub{
+    font-size:18px;
+    font-style:italic;
+    color:rgba(255,255,255,0.75);
+    max-width:560px;
+    margin:0 auto 32px;
+  }
+  .hero .cta{
+    display:inline-block;
+    background:var(--coral);
+    color:#fff;
+    padding:13px 30px;
+    border-radius:6px;
+    font-weight:600;
+    font-size:15px;
+  }
+  /* Edit highlights use a light tint background, so switch hero text to
+     dark ink when edited to keep it legible against that light tint. */
+  .hero .edited{
+    color: var(--ink);
+  }
+  .hero .cta.edited{
+    color: var(--ink);
+    background: var(--edit-bg, var(--coral));
+  }
+  body.viewing-original .hero .edited{
+    color: inherit;
+  }
+  body.viewing-original .hero .cta.edited{
+    background: var(--coral);
+  }
+
+  section{ padding:60px 40px; max-width:1040px; margin:0 auto; }
+  section h2{ font-size:28px; margin:0 0 20px; color:var(--navy); }
+  section p{ font-size:15.5px; line-height:1.7; color:#3a3f4b; max-width:760px; }
+
+  .services-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:22px; margin-top:10px;
+  }
+  .service-card{
+    background:#fff; border:1px solid var(--line); border-radius:8px;
+    padding:22px 18px;
+  }
+  .service-card .stitle{ font-weight:700; color:var(--navy); margin-bottom:8px; font-size:15px; }
+  .service-card .sdesc{ font-size:13.5px; color:var(--muted); line-height:1.55; }
+
+  .stat-band{
+    background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  .stat-band .big{ font-size:34px; font-weight:800; color:var(--coral); }
+  .stat-band .label{ color:var(--muted); font-size:14px; margin-bottom:18px; }
+
+  .split{
+    display:grid; grid-template-columns:1fr 1fr; gap:40px;
+  }
+  .split .box{
+    background:#fff; border:1px solid var(--line); border-radius:10px; padding:32px;
+  }
+  .split h3{ color:var(--navy); font-size:20px; margin:0 0 14px; }
+  .split ul{ padding-left:18px; margin:14px 0; color:#3a3f4b; font-size:14.5px; line-height:1.9;}
+  .split .link{ color:var(--coral); font-weight:600; font-size:14px; }
+
+  .price-card{
+    background:#fff; border:2px solid var(--coral); border-radius:10px;
+    max-width:340px; margin:24px auto 0; padding:30px; text-align:center;
+  }
+  .price-card .price{ font-size:38px; font-weight:800; color:var(--navy); }
+  .price-card .per{ color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .price-card .plan-name{ font-weight:700; margin-bottom:14px; color:var(--navy); }
+  .price-card ul{ text-align:left; list-style:none; padding:0; margin:18px 0; font-size:14px; color:#3a3f4b; }
+  .price-card ul li{ padding:6px 0; border-bottom:1px dashed var(--line); }
+  .price-card .cta{
+    display:block; margin-top:16px; background:var(--coral); color:#fff;
+    padding:11px; border-radius:6px; font-weight:600; font-size:14px;
+  }
+
+  .site-footer{
+    background:var(--navy); color:rgba(255,255,255,0.75);
+    padding:50px 40px 24px; font-size:13.5px;
+  }
+  .site-footer .cols{ display:flex; gap:60px; flex-wrap:wrap; max-width:1040px; margin:0 auto; }
+  .site-footer h4{ color:#fff; font-size:13px; letter-spacing:0.3px; margin:0 0 12px; }
+  .site-footer .copyright{ text-align:center; margin-top:34px; color:rgba(255,255,255,0.4); font-size:12px; }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <div class="brand">G.O.A.'L. Copy Review</div>
+  <div class="pages">
+    <button class="page-btn active" data-page="home">Home</button>
+    <button class="page-btn" data-page="membership">Become a Member</button>
+    <button class="page-btn" data-page="portal">Members Portal</button>
+    <button class="page-btn" data-page="donate">Donate</button>
+  </div>
+  <div class="editor-select">
+    <button id="toggleOriginal" class="view-toggle-btn">View original copy</button>
+    <label for="editorPicker">Editing as</label>
+    <select id="editorPicker">
+      <option value="">— Select your name —</option>
+      <option value="Ellwyn">Ellwyn</option>
+      <option value="Mimi">Mimi</option>
+      <option value="SG">SG</option>
+      <option value="Chair">Chair</option>
+    </select>
+    <span class="status" id="saveStatus"></span>
+  </div>
+</div>
+
+<div id="legend">
+  <span><span class="dot" style="background:var(--c-ellwyn)"></span>Ellwyn</span>
+  <span><span class="dot" style="background:var(--c-mimi)"></span>Mimi</span>
+  <span><span class="dot" style="background:var(--c-sg)"></span>SG</span>
+  <span><span class="dot" style="background:var(--c-chair)"></span>Chair</span>
+  <span style="margin-left:auto;">Click any text to edit it directly. Changes save automatically and are visible to the whole team.</span>
+</div>
+<div id="originalBanner">You're viewing the original, unedited copy from the live site. Editing is paused — click "View edited copy" to go back to reviewing changes.</div>
+
+<!-- ============ HOME PAGE ============ -->
+<div class="page active" id="page-home">
+  <header class="site-header">
+    <div class="logo">G.O.A.<span>'L.</span></div>
+    <nav class="site-nav">
+      <a href="#">About</a><a href="#">Our Services</a><a href="#">Connect</a><a href="#">News</a><a href="#">Resources</a><a href="#">Contact</a>
+    </nav>
+    <div class="donate-btn">Donate</div>
+  </header>
+
+  <div class="hero">
+    <h1 class="editable" data-id="home-hero-h1">For Adoptees, By Adoptees Since 1998</h1>
+    <div class="sub editable" data-id="home-hero-sub">The first adoptee-led non-profit and NGO in Korea</div>
+    <div class="cta editable" data-id="home-hero-cta">Become a Member</div>
+  </div>
+
+  <section>
+    <h2 class="editable" data-id="home-services-h2">What We Do</h2>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="stitle editable" data-id="home-svc1-title">Birth Family Search</div>
+        <div class="sdesc editable" data-id="home-svc1-desc">Working with organizations and institutions in Korea to support adoptees in their search journey.</div>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="home-svc2-title">Language Scholarship</div>
+        <div class="sdesc editable" data-id="home-svc2-desc">Offering financial support to adoptees who want to connect with Korea through language learning.</div>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="home-svc3-title">Dual Citizenship</div>
+        <div class="sdesc editable" data-id="home-svc3-desc">Guiding adoptees who wish to restore their Korean nationality and become dual citizens.</div>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="home-svc4-title">F-4 Visa</div>
+        <div class="sdesc editable" data-id="home-svc4-desc">A multiple entry visa and resident card for those of Korean descent wishing to spend longer than 3 months in Korea.</div>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="home-svc5-title">Adoptees in Crisis</div>
+        <div class="sdesc editable" data-id="home-svc5-desc">Assisting deported adoptees and other overseas adoptees living in Korea who have come into difficult situations.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stat-band">
+    <section>
+      <div class="big editable" data-id="home-stat-num">200,000+ Adoptees</div>
+      <div class="label editable" data-id="home-stat-sub">in 15 countries</div>
+      <p class="editable" data-id="home-stat-p1">Since the 1950s, over 200,000 Korean children have been sent overseas for adoption. In recent years, adult adoptees have returned to Korea in growing numbers to search for their birth families and reconnect with their Korean identity.</p>
+      <p class="editable" data-id="home-stat-p2">G.O.A.'L. serves as the vital link between Korea and adoptees worldwide, offering a range of services to support their journey. Through our individualized family search support, projects that facilitate living in Korea, and social gatherings, we help adoptees build meaningful connections. Our dedicated staff ensures these services are accessible, fostering a supportive community for adoptees.</p>
+    </section>
+  </div>
+
+  <section style="text-align:center;">
+    <h2 class="editable" data-id="home-support-h2" style="max-width:640px; margin:0 auto 14px;">Support Us!</h2>
+    <p class="editable" data-id="home-support-p1" style="margin:0 auto 14px;">As a non-profit organization, G.O.A.'L. relies on the generosity of our members and sponsors to continue to be the link between Korea and the overseas adoptee community.</p>
+    <p class="editable" data-id="home-support-p2" style="margin:0 auto;">Support our mission today by becoming a member or sponsor, and help us make a meaningful impact in the lives of Korean adoptees worldwide.</p>
+  </section>
+
+  <section class="split">
+    <div class="box">
+      <h3 class="editable" data-id="home-member-h3">Become a Member</h3>
+      <p class="editable" data-id="home-member-p">Members have exclusive access to all of our services including:</p>
+      <ul>
+        <li class="editable" data-id="home-member-li1">Personalized assistance with family search</li>
+        <li class="editable" data-id="home-member-li2">Scholarships to study Korean in Seoul</li>
+        <li class="editable" data-id="home-member-li3">Dual citizenship &amp; F-4 visa application assistance</li>
+        <li class="editable" data-id="home-member-li4">Interpretation &amp; translation services</li>
+        <li class="editable" data-id="home-member-li5">Special events and programs</li>
+        <li class="editable" data-id="home-member-li6">Discounts on residence stay and third-party services</li>
+      </ul>
+      <div class="link editable" data-id="home-member-link">Learn more</div>
+    </div>
+    <div class="box">
+      <h3 class="editable" data-id="home-sponsor-h3">Become a Sponsor</h3>
+      <p class="editable" data-id="home-sponsor-p">Sponsors help us to continue our vital work for the Korean adoptee community. Your sponsorship helps G.O.A.'L. to:</p>
+      <ul>
+        <li class="editable" data-id="home-sponsor-li1">Provide individualized family search support</li>
+        <li class="editable" data-id="home-sponsor-li2">Sustain projects related to living in Korea</li>
+        <li class="editable" data-id="home-sponsor-li3">Host social gatherings</li>
+        <li class="editable" data-id="home-sponsor-li4">Pay staff members to deliver our essential services</li>
+      </ul>
+      <p class="editable" data-id="home-sponsor-contact"><strong>Interested in becoming a sponsor? Contact us.</strong></p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="cols">
+      <div>
+        <h4>Navigation</h4>
+        About Us · Our Services · Events · News · Contact Us
+      </div>
+      <div>
+        <h4>Contact</h4>
+        #806, 81 Sambong-ro, Jongno-gu, Seoul, South Korea<br>+82-2-325-6585
+      </div>
+      <div>
+        <h4>Get Involved</h4>
+        Volunteer · Become a Member · Donate
+      </div>
+    </div>
+    <div class="copyright">Copyright © 2026 Global Overseas Adoptees' Link. All Rights Reserved</div>
+  </footer>
+</div>
+
+<!-- ============ MEMBERSHIP PAGE ============ -->
+<div class="page" id="page-membership">
+  <header class="site-header">
+    <div class="logo">G.O.A.<span>'L.</span></div>
+    <nav class="site-nav">
+      <a href="#">About</a><a href="#">Our Services</a><a href="#">Connect</a><a href="#">News</a><a href="#">Resources</a><a href="#">Contact</a>
+    </nav>
+    <div class="donate-btn">Donate</div>
+  </header>
+
+  <div class="hero" style="padding:70px 40px 60px;">
+    <h1 class="editable" data-id="mem-hero-h1" style="font-size:36px;">Become a Member!</h1>
+    <div class="sub editable" data-id="mem-hero-sub" style="font-style:normal;">Becoming a member of G.O.A.'L. is more than just a membership—it's a commitment to supporting the adoptee community!</div>
+    <p class="editable" data-id="mem-hero-p" style="max-width:560px; margin:0 auto 24px;">Join the over 900 members of G.O.A.'L. and get connected to the worldwide adoptee community!</p>
+    <div class="cta editable" data-id="mem-hero-cta">Become a Member!</div>
+  </div>
+
+  <section>
+    <h2 class="editable" data-id="mem-benefits-h2">Our Membership Benefits</h2>
+    <p class="editable" data-id="mem-benefits-p1">G.O.A.'L. is dedicated to supporting Korean adoptees on their journey to connect with Korea.</p>
+    <p class="editable" data-id="mem-benefits-p2">Our membership program offers a vibrant community where adoptees can come together to explore their origins, build meaningful connections, and access a range of tailored services and events.</p>
+
+    <div class="services-grid" style="margin-top:30px;">
+      <div class="service-card">
+        <div class="stitle editable" data-id="mem-cat1-title">Family Search</div>
+        <ul style="padding-left:16px; font-size:13.5px; color:var(--muted); line-height:1.7;">
+          <li class="editable" data-id="mem-cat1-li1"><strong>Active Search</strong>: Personalized birth family search itinerary and support for those returning to Korea</li>
+          <li class="editable" data-id="mem-cat1-li2">Interpretation between adoptee and birth family during visits</li>
+          <li class="editable" data-id="mem-cat1-li3">Reunion support with interpretation and translation services</li>
+        </ul>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="mem-cat2-title">Living in Korea</div>
+        <ul style="padding-left:16px; font-size:13.5px; color:var(--muted); line-height:1.7;">
+          <li class="editable" data-id="mem-cat2-li1">Step-by-step guides on how to apply for F-4 visa and Dual Citizenship</li>
+          <li class="editable" data-id="mem-cat2-li2">1:1 consultation for F-4 visa and citizenship procedure</li>
+          <li class="editable" data-id="mem-cat2-li3">Translation services for application forms</li>
+          <li class="editable" data-id="mem-cat2-li4">Interpretation support at banks, immigration, real estate agencies, etc.</li>
+          <li class="editable" data-id="mem-cat2-li5">Korean language scholarships to study Korean at universities in Korea</li>
+        </ul>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="mem-cat3-title">Other Benefits</div>
+        <ul style="padding-left:16px; font-size:13.5px; color:var(--muted); line-height:1.7;">
+          <li class="editable" data-id="mem-cat3-li1">Discounted rates for mental health counseling in Korea</li>
+          <li class="editable" data-id="mem-cat3-li2">Discounted rates for G.O.A.'L. Stay, a fully furnished studio apartment in Seoul</li>
+          <li class="editable" data-id="mem-cat3-li3">Free or discounted fees for G.O.A.'L. programs & events</li>
+          <li class="editable" data-id="mem-cat3-li4">Discounts at various partner companies</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="stat-band">
+    <section>
+      <h2 class="editable" data-id="mem-join-h2">Join our mission to connect adoptees to Korea</h2>
+      <p class="editable" data-id="mem-join-p1">Membership fees go towards supporting office operations and staff to help continue our work towards helping the adoptee community in Korea.</p>
+      <p class="editable" data-id="mem-join-p2">By joining G.O.A.'L., you're enabling us to create a supportive environment where adoptees can connect back to Korea in various ways.</p>
+      <p class="editable" data-id="mem-join-p3">Membership is an annual fee that is renewed 1 year after you sign up.</p>
+
+      <div class="price-card">
+        <div class="price editable" data-id="mem-price-amount">$80</div>
+        <div class="per editable" data-id="mem-price-per">/ yr</div>
+        <div class="plan-name editable" data-id="mem-price-name">G.O.A.'L. Member</div>
+        <ul>
+          <li class="editable" data-id="mem-price-li1">Family search support & resources</li>
+          <li class="editable" data-id="mem-price-li2">F-4 visa & dual citizenship document assistance</li>
+          <li class="editable" data-id="mem-price-li3">Interpretation & translation services</li>
+          <li class="editable" data-id="mem-price-li4">Korean language resources</li>
+          <li class="editable" data-id="mem-price-li5">Newsletters</li>
+          <li class="editable" data-id="mem-price-li6">Subsidized mental health counseling</li>
+          <li class="editable" data-id="mem-price-li7">Exclusive programming & events</li>
+        </ul>
+        <div class="cta editable" data-id="mem-price-cta">Become a Member!</div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="cols">
+      <div>
+        <h4>Navigation</h4>
+        About Us · Our Services · Events · News · Contact Us
+      </div>
+      <div>
+        <h4>Contact</h4>
+        #806, 81 Sambong-ro, Jongno-gu, Seoul, South Korea<br>+82-2-325-6585
+      </div>
+      <div>
+        <h4>Get Involved</h4>
+        Volunteer · Become a Member · Donate
+      </div>
+    </div>
+    <div class="copyright">Copyright © 2026 Global Overseas Adoptees' Link. All Rights Reserved</div>
+  </footer>
+</div>
+
+<!-- ============ MEMBERS PORTAL PAGE ============ -->
+<div class="page" id="page-portal">
+  <header class="site-header">
+    <div class="logo">G.O.A.<span>'L.</span></div>
+    <nav class="site-nav">
+      <a href="#">Search</a>
+    </nav>
+    <div class="donate-btn" style="background:transparent;border:1px solid var(--navy);color:var(--navy);">Sign in</div>
+  </header>
+
+  <div class="hero" style="padding:70px 40px 60px;">
+    <h1 class="editable" data-id="portal-hero-h1" style="font-size:36px;">G.O.A.'L. Members Portal</h1>
+    <p class="editable" data-id="portal-hero-p" style="max-width:600px; margin:0 auto;">Welcome to G.O.A.'L.'s Membership Service Platform, the original adoptee service portal!</p>
+  </div>
+
+  <section>
+    <p class="editable" data-id="portal-intro-p">Our team has created unique guides to our core services that offer members a detailed, step-by-step experience. If needed, we also offer individualized support throughout each process.</p>
+
+    <h2 class="editable" data-id="portal-benefits-h2">What does G.O.A.'L. membership include?</h2>
+
+    <div class="services-grid" style="margin-top:20px;">
+      <div class="service-card">
+        <div class="stitle editable" data-id="portal-cat1-title">Family Search & Reunion</div>
+        <ul style="padding-left:16px; font-size:13.5px; color:var(--muted); line-height:1.7;">
+          <li class="editable" data-id="portal-cat1-li1"><strong>Active Search:</strong> Personalized birth family search itinerary and support for those returning to Korea</li>
+          <li class="editable" data-id="portal-cat1-li2"><strong>Interpretation</strong> between adoptees and birth/foster family</li>
+          <li class="editable" data-id="portal-cat1-li3"><strong>Reunion support</strong> with interpretation and translation services</li>
+        </ul>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="portal-cat2-title">Living in Korea</div>
+        <ul style="padding-left:16px; font-size:13.5px; color:var(--muted); line-height:1.7;">
+          <li class="editable" data-id="portal-cat2-li1">Step-by-step guides on how to apply for F-4 visa and Dual Citizenship</li>
+          <li class="editable" data-id="portal-cat2-li2">1:1 consultation support for visa or citizenship procedures</li>
+          <li class="editable" data-id="portal-cat2-li3">Interpretation support at banks, immigration, real estate agencies, etc.</li>
+          <li class="editable" data-id="portal-cat2-li4">Korean language scholarships to study Korean at universities in Korea</li>
+        </ul>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="portal-cat3-title">Other Benefits</div>
+        <ul style="padding-left:16px; font-size:13.5px; color:var(--muted); line-height:1.7;">
+          <li class="editable" data-id="portal-cat3-li1">Discounted rates for mental health counseling in Korea</li>
+          <li class="editable" data-id="portal-cat3-li2">Free or discounted program & event fees</li>
+          <li class="editable" data-id="portal-cat3-li3">Discounts at various partner companies</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="stat-band">
+    <section>
+      <h2 class="editable" data-id="portal-choose-h2">Choose How to Become a Member</h2>
+
+      <div class="split" style="margin-top:20px;">
+        <div class="box">
+          <h3 class="editable" data-id="portal-paypal-h3">PayPal</h3>
+          <p class="editable" data-id="portal-paypal-p">Become a member through PayPal and directly create your account for our Membership Service Platform!</p>
+          <p class="editable" data-id="portal-paypal-fee" style="font-weight:700; color:var(--navy);">Membership Fee: $80 USD / year (renewed yearly)</p>
+          <p class="editable" data-id="portal-paypal-help-h">Issues signing up?</p>
+          <p class="editable" data-id="portal-paypal-help-p">Having issues paying through PayPal? Email us with your first & last name, email, username, and PayPal email address, and we'll set up your account for you.</p>
+        </div>
+        <div class="box">
+          <h3 class="editable" data-id="portal-bank-h3">Bank Transfer</h3>
+          <p class="editable" data-id="portal-bank-p">Living in Korea or prefer an overseas bank transfer? Make your membership fee transfer to our bank account below.</p>
+          <p class="editable" data-id="portal-bank-fee" style="font-weight:700; color:var(--navy);">Membership Fee: 100,000 KRW / year</p>
+          <p class="editable" data-id="portal-bank-info"><strong>KB Kookmin Bank (국민은행)</strong><br>Bank Account: 375301-04-000710<br>Account Name: (사) 해외입양인연대<br>SWIFT Code: CZNBKRSE</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="cols">
+      <div>
+        <h4>Contact</h4>
+        26, Gukjegeumyung-ro 8-gil, Yeongdeungpo-gu<br>Seoul, Republic of Korea 04038
+      </div>
+    </div>
+    <div class="copyright">© 2026 - GOA'L, Global Overseas Adoptees' Link</div>
+  </footer>
+</div>
+
+<!-- ============ DONATE PAGE ============ -->
+<div class="page" id="page-donate">
+  <header class="site-header">
+    <div class="logo">G.O.A.<span>'L.</span></div>
+    <nav class="site-nav">
+      <a href="#">About</a><a href="#">Our Services</a><a href="#">Connect</a><a href="#">News</a><a href="#">Resources</a><a href="#">Contact</a>
+    </nav>
+    <div class="donate-btn">Donate</div>
+  </header>
+
+  <div class="hero" style="padding:70px 40px 60px;">
+    <h1 class="editable" data-id="donate-hero-h1" style="font-size:36px;">Donate Today!</h1>
+    <div class="sub editable" data-id="donate-hero-sub" style="font-style:normal;">Help overseas Korean adoptees connect back to Korea!</div>
+    <p class="editable" data-id="donate-hero-p" style="max-width:600px; margin:0 auto;">Your donation helps Korean adoptees facing challenges in Korea, from those in crisis to those searching for family. Whether providing emergency support, assisting with family search efforts, or sustaining our operations, your generosity makes a difference.</p>
+    <p class="editable" data-id="donate-hero-cta-line" style="font-weight:600; margin-top:14px;">Choose a cause and give today!</p>
+  </div>
+
+  <section>
+    <h2 class="editable" data-id="donate-make-h2">Make a Donation to Support G.O.A.'L.</h2>
+    <p class="editable" data-id="donate-make-sub" style="color:var(--muted); margin-top:-12px;">Contact our Secretary General</p>
+
+    <div class="services-grid" style="margin-top:24px;">
+      <div class="service-card">
+        <div class="stitle editable" data-id="donate-cause1-title">Adoptees in Crisis</div>
+        <div class="sdesc editable" data-id="donate-cause1-desc">G.O.A.'L. supports deported adoptees and those in crisis who return to Korea and face hardships. Many struggle with daily expenses, housing, and more.</div>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="donate-cause2-title">Family Search and Reunion</div>
+        <div class="sdesc editable" data-id="donate-cause2-desc">G.O.A.'L. provides a 1:1 Active Search Service for adoptees searching for their birth family. Help to offset costs during an adoptee's search for their origins.</div>
+      </div>
+      <div class="service-card">
+        <div class="stitle editable" data-id="donate-cause3-title">Office Operations</div>
+        <div class="sdesc editable" data-id="donate-cause3-desc">Help support the daily operations of G.O.A.'L. From office rental fees to website management and upkeep, help us keep doing the work we do!</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stat-band">
+    <section>
+      <h2 class="editable" data-id="donate-bank-h2">Where to Donate via Bank Transfer</h2>
+
+      <div class="split" style="margin-top:20px;">
+        <div class="box">
+          <h3 class="editable" data-id="donate-domestic-h3">Domestic Transfer</h3>
+          <p class="editable" data-id="donate-domestic-p">Kookmin Bank (국민은행)<br>375301-04-000710<br>(사)해외입양인연대</p>
+          <div class="link editable" data-id="donate-domestic-link">Donation Receipt</div>
+        </div>
+        <div class="box">
+          <h3 class="editable" data-id="donate-overseas-h3">Overseas Transfer</h3>
+          <p class="editable" data-id="donate-overseas-p">Bank Name: KB Kookmin Bank<br>Bank Account: 375301-04-000710<br>Account Name: (사) 해외입양인연대<br>Address: 26, Gukjegeumyung-ro 8-gil, Yeongdeungpo-gu, Seoul, Republic of Korea 04038<br>SWIFT Code: CZNBKRSE</p>
+          <p class="editable" data-id="donate-overseas-note" style="font-size:13px; font-style:italic; color:var(--muted);">Transfer through your bank directly or through third-party transfer sites like Wise.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section style="text-align:center;">
+    <h2 class="editable" data-id="donate-larger-h2" style="max-width:640px; margin:0 auto 10px;">Interested in making a larger contribution or becoming a Sponsor?</h2>
+    <p class="editable" data-id="donate-larger-p" style="margin:0 auto;">Contact our Secretary General to learn more!</p>
+  </section>
+
+  <footer class="site-footer">
+    <div class="cols">
+      <div>
+        <h4>Navigation</h4>
+        About Us · Our Services · Events · News · Contact Us
+      </div>
+      <div>
+        <h4>Contact</h4>
+        #806, 81 Sambong-ro, Jongno-gu, Seoul, South Korea<br>+82-2-325-6585
+      </div>
+      <div>
+        <h4>Get Involved</h4>
+        Volunteer · Become a Member · Donate
+      </div>
+    </div>
+    <div class="copyright">Copyright © 2026 Global Overseas Adoptees' Link. All Rights Reserved</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var EDITORS = {
+    Ellwyn: { color: 'var(--c-ellwyn)', bg: 'var(--c-ellwyn-bg)' },
+    Mimi:   { color: 'var(--c-mimi)',   bg: 'var(--c-mimi-bg)' },
+    SG:     { color: 'var(--c-sg)',     bg: 'var(--c-sg-bg)' },
+    Chair:  { color: 'var(--c-chair)',  bg: 'var(--c-chair-bg)' }
+  };
+
+  var currentEditor = '';
+  var picker = document.getElementById('editorPicker');
+  var statusEl = document.getElementById('saveStatus');
+  var toggleBtn = document.getElementById('toggleOriginal');
+  var ORIGINALS = {};   // data-id -> pristine copy from the live site
+  var EDITED_CACHE = {}; // data-id -> latest saved (edited) markup, kept in memory
+  var viewingOriginal = false;
+
+  // Restore last-used editor name for this browser session
+  try {
+    var savedName = sessionStorage ? null : null; // no-op, sessionStorage avoided per platform constraints
+  } catch(e){}
+
+  picker.addEventListener('change', function(){
+    currentEditor = picker.value;
+  });
+
+  // ---- Page switching ----
+  document.querySelectorAll('.page-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.page-btn').forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+    });
+  });
+
+  // ---- Storage helpers (Google Sheets backend) ----
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxgRml74oRUedZho-D_cSoj-NjNLvdaI7UKXs7f_pGRLcxWUq2Y-ZwaB0CTm_mhZ22HxA/exec';
+
+  function keyFor(id){ return 'goal-copy:' + id; }
+
+  function applyEditStyle(el, editorName){
+    var meta = EDITORS[editorName];
+    if(!meta) return;
+    el.classList.add('edited');
+    el.style.setProperty('--edit-color', meta.color);
+    el.style.setProperty('--edit-bg', meta.bg);
+    // Attribution is kept as a hover tooltip rather than visible inline text.
+    el.title = 'Edited by ' + editorName;
+  }
+
+  function stripTag(el){
+    // No inline tag element to strip anymore; just return the current markup.
+    return el.innerHTML.replace(/\s+$/,'');
+  }
+
+  async function loadAll(){
+    var els = document.querySelectorAll('[data-id]');
+
+    // Capture pristine copy exactly as written in the page, before any
+    // saved edits are applied.
+    els.forEach(function(el){
+      el.setAttribute('contenteditable','true');
+      ORIGINALS[el.dataset.id] = el.innerHTML;
+      EDITED_CACHE[el.dataset.id] = el.innerHTML;
+    });
+
+    // Fetch all saved edits from Google Sheet in one call
+    try{
+      var res = await fetch(API_URL + '?action=getAll');
+      var json = await res.json();
+      if(json.success && json.data){
+        for(var i=0;i<els.length;i++){
+          var el = els[i];
+          var key = keyFor(el.dataset.id);
+          if(json.data[key]){
+            var data = JSON.parse(json.data[key]);
+            el.innerHTML = data.text;
+            if(data.editor){ applyEditStyle(el, data.editor); }
+            EDITED_CACHE[el.dataset.id] = el.innerHTML;
+          }
+        }
+      }
+    }catch(e){
+      console.error('Failed to load edits:', e);
+      statusEl.textContent = 'Could not load saved edits';
+      setTimeout(function(){ statusEl.textContent=''; }, 3000);
+    }
+  }
+
+  function setViewingOriginal(flag){
+    viewingOriginal = flag;
+    document.body.classList.toggle('viewing-original', flag);
+    toggleBtn.classList.toggle('active', flag);
+    toggleBtn.textContent = flag ? 'View edited copy' : 'View original copy';
+    picker.disabled = flag;
+
+    document.querySelectorAll('[data-id]').forEach(function(el){
+      var id = el.dataset.id;
+      if(flag){
+        // Remember current (possibly unsaved) edited state, then show original
+        EDITED_CACHE[id] = el.innerHTML;
+        el.innerHTML = ORIGINALS[id];
+        el.setAttribute('contenteditable','false');
+      } else {
+        el.innerHTML = EDITED_CACHE[id];
+        el.setAttribute('contenteditable','true');
+      }
+    });
+  }
+
+  toggleBtn.addEventListener('click', function(){
+    setViewingOriginal(!viewingOriginal);
+  });
+
+  var saveTimers = {};
+  function scheduleSave(el){
+    var id = el.dataset.id;
+    clearTimeout(saveTimers[id]);
+    saveTimers[id] = setTimeout(function(){ saveBlock(el); }, 500);
+  }
+
+  async function saveBlock(el){
+    if(!currentEditor){
+      statusEl.textContent = 'Select your name to save edits';
+      setTimeout(function(){ statusEl.textContent=''; }, 2500);
+      return;
+    }
+    var text = stripTag(el);
+    applyEditStyle(el, currentEditor);
+    try{
+      var payload = JSON.stringify({ text: text, editor: currentEditor, ts: Date.now() });
+      var url = API_URL + '?action=set&key=' + encodeURIComponent(keyFor(el.dataset.id)) + '&value=' + encodeURIComponent(payload);
+      var res = await fetch(url);
+      var json = await res.json();
+      if(json.success){
+        EDITED_CACHE[el.dataset.id] = el.innerHTML;
+        statusEl.textContent = 'Saved';
+        setTimeout(function(){ statusEl.textContent=''; }, 1200);
+      } else {
+        statusEl.textContent = 'Save failed — try again';
+        setTimeout(function(){ statusEl.textContent=''; }, 2500);
+      }
+    }catch(e){
+      statusEl.textContent = 'Save failed — try again';
+      setTimeout(function(){ statusEl.textContent=''; }, 2500);
+    }
+  }
+
+  document.addEventListener('input', function(e){
+    if(e.target && e.target.hasAttribute && e.target.hasAttribute('data-id')){
+      scheduleSave(e.target);
+    }
+  });
+
+
+  loadAll();
+})();
+</script>
+
+</body>
+</html>
